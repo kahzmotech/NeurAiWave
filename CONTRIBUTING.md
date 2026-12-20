@@ -59,6 +59,7 @@ Changed a threshold, weight or health text? Explain why, name a source, and upda
 - Changed the install? Say on which distributions you tried it, including uninstall.
 - Write text for users in short, plain sentences.
 - Changed how a page looks? Remake the pictures with `tools/screenshots.py`.
+- The wiki is made from these guides with `tools/make_wiki.py`. Change the guide, not the wiki.
 
 You keep the copyright to your work. By contributing, you license it under the same terms as the project,
 the [PolyForm Noncommercial License 1.0.0](LICENSE), with Minhajul Hossain as the project's licensor.

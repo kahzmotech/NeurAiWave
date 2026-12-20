@@ -9,7 +9,8 @@
 <a href="docs/USER_GUIDE.md">User guide</a> ·
 <a href="docs/TROUBLESHOOTING.md">Troubleshooting</a> ·
 <a href="docs/ARCHITECTURE.md">For developers</a> ·
-<a href="CONTRIBUTING.md">Contribute</a>
+<a href="CONTRIBUTING.md">Contribute</a> ·
+<a href="https://github.com/kahzmotech/NeurAiWave/wiki">Wiki</a>
 </p>
 
 ![The overview page, with an invented person](docs/images/overview.png)
