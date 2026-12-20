@@ -14,5 +14,10 @@ First public version, under the PolyForm Noncommercial License 1.0.0.
 
 **Fixed since the 0.1 test version**
 - Computers without a TPM chip were wrongly told that the chip protected their key
+- An emergency check that nobody answered kept later sudden changes from opening a new one
+- A full disk could silently end recording. The dashboard now says so, and recording goes on
+- Damaged files are explained instead of stopping the app from starting
+- Damaged records in a backup are left out, and a report can no longer contain active content
+- Only one program at a time can read typing timings
 - The agent could hang when it was stopped
 - A stopped demo no longer leaves its agent running

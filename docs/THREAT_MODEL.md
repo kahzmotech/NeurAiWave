@@ -19,8 +19,9 @@
   for the key as you can. A passphrase narrows this to when the app is unlocked.
 - **Deleted records.** Someone with your files can delete records or restore an
   old copy. The app cannot tell.
-- **Key timing is not nothing.** While you type, your own programs could read the
-  timing stream, and timing can leak hints about text. Only summaries of about 90
+- **Key timing is not nothing.** Only one program at a time can read the timing stream, so
+  nothing can listen along with the agent. But while the agent is stopped or paused, another
+  program of yours could take its place, and timing can leak hints about text. Only summaries of about 90
   seconds are stored, which removes that detail.
 - **Lost key.** A cleared TPM, a reinstalled system, or a forgotten passphrase
   means the data is gone unless you saved a backup. There is no back door.

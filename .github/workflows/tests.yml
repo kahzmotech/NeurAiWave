@@ -1,13 +1,22 @@
 name: tests
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * 1" # weekly, because distributions change under us
 permissions:
   contents: read
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   distributions:
     name: ${{ matrix.image }}
+    timeout-minutes: 25
     runs-on: ubuntu-latest
     container: ${{ matrix.image }}
     strategy:
@@ -30,7 +39,9 @@ jobs:
       - name: Packages
         run: ${{ matrix.setup }}
         shell: sh
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Requirements
         run: python3 -I run.py doctor --needs
         shell: sh
@@ -40,6 +51,34 @@ jobs:
 
   scripts:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: shellcheck -s sh install.sh uninstall.sh get-model.sh
+      - name: No health data, secrets or broken links
+        run: python3 tools/check_repo.py
+
+  install:
+    name: install and uninstall
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./install.sh --yes
+      - name: The keyboard service runs and cannot use the network
+        run: |
+          systemctl is-active neuraiwave-capture
+          sudo journalctl -u neuraiwave-capture --no-pager | grep "Network: blocked"
+          neuraiwave version
+      - name: Update over itself
+        run: ./install.sh --yes --no-deps
+      - name: Uninstall leaves nothing
+        run: |
+          ./uninstall.sh --delete-data
+          for f in /usr/lib/neuraiwave /usr/bin/neuraiwave /etc/neuraiwave /etc/systemd/system/neuraiwave-capture.service; do
+            [ ! -e "$f" ] || { echo "$f is still there"; exit 1; }
+          done

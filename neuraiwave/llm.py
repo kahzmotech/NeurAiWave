@@ -3,6 +3,7 @@
 llama.cpp is started only when needed, listens on a private unix socket, and
 inherits the network block. Whatever it writes is checked before it is shown.
 """
+import contextlib
 import hashlib
 import http.client
 import json
@@ -147,7 +148,7 @@ class LocalModel:
         self.path = os.path.join(model_dir, MODEL_FILE)
         self.sock = os.path.join(run_dir, "llm.sock")
         self.sha256, self.server = sha256, server or find_server()
-        self.verified = None
+        self.verified = self.proc = None
 
     def state(self):
         if not shutil.which(self.server):
@@ -155,6 +156,12 @@ class LocalModel:
         if not os.path.exists(self.path):
             return "no-model"
         return "ready"
+
+    def stop(self):
+        """Called when the agent quits: never leave the model running on its own."""
+        if self.proc and self.proc.poll() is None:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(self.proc.pid, signal.SIGKILL)
 
     def verify(self):
         s = os.stat(self.path)
@@ -185,7 +192,7 @@ class LocalModel:
         self.verify()
         if os.path.exists(self.sock):
             os.unlink(self.sock)
-        proc = subprocess.Popen(
+        proc = self.proc = subprocess.Popen(
             [self.server, "-m", self.path, "--host", self.sock, "-c", "6144", "-ngl", "99",
              "--parallel", "1", "--no-webui", "--offline"],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

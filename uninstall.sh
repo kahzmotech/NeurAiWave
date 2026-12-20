@@ -60,7 +60,8 @@ fi
 
 data=${XDG_DATA_HOME:-${HOME:?}/.local/share}
 if [ -n "$delete" ]; then
-  rm -f "${data:?}/neuraiwave/key.json" "${data:?}/neuraiwave/records.db"
+  rm -f "${data:?}/neuraiwave/key.json" "${data:?}/neuraiwave/key.json.new" \
+    "${data:?}/neuraiwave/records.db" "${data:?}/neuraiwave/records.db-journal"
   rm -f "${data:?}/neuraiwave-models/medpsy-4b-q4_k_m-imat.gguf" "${data:?}/neuraiwave-models/medpsy-4b-q4_k_m-imat.gguf.part"
   rmdir "${data:?}/neuraiwave" "${data:?}/neuraiwave-models" 2>/dev/null || true
   echo "NeurAiWave, its data and its model are gone."

@@ -192,13 +192,13 @@ class Window(Adw.ApplicationWindow):
             self.gate_box.append(button("Start it now", self.start_agent, "suggested-action", "pill"))
         else:
             self.gate.set_title("NeurAiWave could not open your data")
-            self.gate.set_description(message)
+            self.gate.set_description(GLib.markup_escape_text(message))
             self.gate_box.append(button("Delete the data and start again", self.delete_all, "destructive-action"))
 
     def start_agent(self):
         problem = service.start()
         if problem:
-            self.gate.set_description(problem)
+            self.gate.set_description(GLib.markup_escape_text(problem))
         self.refresh()
 
     # ---- main view --------------------------------------------------------
@@ -215,8 +215,9 @@ class Window(Adw.ApplicationWindow):
         self.alert_banner = Adw.Banner(title="Your typing changed suddenly. Please do the quick check.",
                                        button_label="Check now")
         self.alert_banner.connect("button-clicked", lambda _b: self.check_now())
+        self.trouble = Adw.Banner(use_markup=False)
         bottom = Adw.ViewSwitcherBar(stack=self.stack)
-        self.root.add_named(vbox(header, self.demo_banner, self.alert_banner, self.stack, bottom, spacing=0), "main")
+        self.root.add_named(vbox(header, self.demo_banner, self.alert_banner, self.trouble, self.stack, bottom, spacing=0), "main")
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 720sp"))
         narrow.add_setter(bottom, "reveal", True)
         narrow.add_setter(header, "title-widget", Adw.WindowTitle(title="NeurAiWave"))
@@ -516,7 +517,9 @@ class Window(Adw.ApplicationWindow):
                 return
 
             def go(words):
-                if self.ask("restore", "Backup restored", path=path, passphrase=words, timeout=120) is not None:
+                r = self.ask("restore", path=path, passphrase=words, timeout=120)
+                if r is not None:
+                    self.toast("Backup restored" + (f", except {r['skipped']} damaged records" if r["skipped"] else ""))
                     self.series_at = self.activity_at = 0
                     self.refresh()
             self.ask_passphrase("Restore this backup?", "Everything stored here now is replaced and cannot be "
@@ -599,6 +602,8 @@ class Window(Adw.ApplicationWindow):
         level, t, cfg = s["level"], s["trend"], s["settings"]
         self.demo_banner.set_revealed(s["demo"])
         self.alert_banner.set_revealed(bool(s["alert"]))
+        self.trouble.set_title(s["trouble"])
+        self.trouble.set_revealed(bool(s["trouble"]))
         self.pause.set_active(cfg["paused"])
         head, text = LEVEL_TEXT[level]
         self.result_icon.set_from_icon_name(ICONS[level])

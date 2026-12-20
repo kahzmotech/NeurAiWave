@@ -40,7 +40,7 @@ def build(trend, series, notes, alerts, demo=False, taps=(), typings=(), work=No
     alert_html = "".join(f"<li>{day(a['t'])}: {escape(a['answer'] or 'not answered')}"
                          f"{' (' + escape(', '.join(a.get('signs', []))) + ')' if a.get('signs') else ''}</li>"
                          for a in alerts) or "<li>None</li>"
-    tap_html = "".join(f"<tr><td>{day(r['t'])}</td><td>{r['left'][0]}</td><td>{r['right'][0]}</td></tr>"
+    tap_html = "".join(f"<tr><td>{day(r['t'])}</td><td>{int(r['left'][0])}</td><td>{int(r['right'][0])}</td></tr>"
                        for r in taps)
     if tap_html:
         tap_html = ("<h2>Finger tap test</h2><p>Alternating taps on two keys in 10 seconds.</p>"
@@ -67,7 +67,8 @@ def build(trend, series, notes, alerts, demo=False, taps=(), typings=(), work=No
                       "on a random half of them, self-rated discomfort as the main outcome.</p>"
                       f"<p><b>{escape(breaks['title'])}.</b> {escape(breaks['text'])} {escape(breaks['followed'])}</p>")
     banner = "<p class=d><b>Demo data. This is an invented person.</b></p>" if demo else ""
-    return f"""<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>NeurAiWave report</title>
+    return f"""<!DOCTYPE html><html lang="en"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>NeurAiWave report</title>
 <style>body{{font:15px/1.5 system-ui,sans-serif;max-width:820px;margin:32px auto;padding:0 16px;color:#191919}}
 table{{border-collapse:collapse;width:100%}}td,th{{border-bottom:1px solid #ddd;padding:6px;text-align:left}}
 svg{{width:260px;height:48px}}.d{{border:1px solid #999;padding:8px 12px}}small{{color:#666}}</style>

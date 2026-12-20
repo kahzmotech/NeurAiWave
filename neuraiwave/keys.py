@@ -51,7 +51,6 @@ class MachineSealer:
     def unseal(self, blob):
         return self._run(["decrypt"], blob)
 
-
     def usable(self):
         """Can this system seal a key at all? Needs systemd 256 or newer."""
         try:
@@ -127,6 +126,11 @@ class KeyStore:
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, self.path)
+        folder = os.open(os.path.dirname(self.path) or ".", os.O_RDONLY)
+        try:  # so a power cut cannot bring the old key file back
+            os.fsync(folder)
+        finally:
+            os.close(folder)
 
     def open(self, passphrase=None):
         with open(self.path) as f:

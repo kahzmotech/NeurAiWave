@@ -48,7 +48,7 @@ Every one calls `netlock.engage()` before anything else and **refuses to run** i
 ## Capture protocol
 
 Socket `/run/neuraiwave/capture.sock`, one JSON object per line, capture to agent only. The kernel
-reports the caller's user ID, and any other user is cut off. Keyboards are open **only while an agent is connected**.
+reports the caller's user ID, and any other user is cut off. So is a second connection: only one program can listen at a time. Keyboards are open **only while an agent is connected**.
 
 ```json
 {"type":"kbd","id":"1a2b3c4d","name":"AT Translated Set 2 keyboard"}

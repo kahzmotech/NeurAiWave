@@ -8,6 +8,7 @@ import random
 import secrets
 import signal
 import socket
+import sqlite3
 import statistics
 import struct
 import subprocess
@@ -26,6 +27,7 @@ NUMBERS = {"US": "911", "CA": "911", "MX": "911", "PH": "911", "GB": "999", "IE"
            "AU": "000", "NZ": "111", "JP": "119", "CN": "120", "BR": "192", "SG": "995",
            "HK": "999", "MY": "999", "BD": "999", "PK": "1122", "KR": "119", "IN": "112"}
 SAME_ALERT = 6 * 3600     # after an answered check, do not ask again for this long
+UNANSWERED = 3600         # a check nobody answered holds back the next one only this long
 TAGS = ("Slept badly", "Unwell", "Alcohol", "Sore hand", "New medicine", "Stressed")
 SIT_CHUNK = 30 * 60
 ANSWERS = ("signs", "no_signs", "other_person", "closed")
@@ -65,7 +67,7 @@ class Agent:
         self.notify = notify or self.open_popup
         self.model = model or LocalModel(paths.model_dir(), run)
         self.store = None
-        self.error = ""
+        self.error = self.trouble = ""
         self.capture_state = "off"
         self.kbd_names = {}
         self.writer = None
@@ -78,6 +80,8 @@ class Agent:
                     self.open_store(None)
             except (keys.SealError, WrongKey) as e:
                 self.error = f"Your data could not be opened: {e}"
+            except Exception as e:  # damaged files: say so, rather than crash at every start
+                self.error = f"Your data could not be opened. The files may be damaged ({type(e).__name__})."
 
     # ---- state -----------------------------------------------------------
     def reset_live(self):
@@ -90,12 +94,17 @@ class Agent:
 
     def open_store(self, passphrase):
         self.store = Store(self.db_path, self.keys.open(passphrase))
-        self.settings = self.store.one("settings", DEFAULTS)
-        if not self.settings["emergency"]:
-            self.settings["emergency"] = local_emergency_number()
+        try:
+            self.settings = self.store.one("settings", DEFAULTS)
+            if not self.settings["emergency"]:
+                self.settings["emergency"] = local_emergency_number()
+            self.apply_retention()
+            self.acute = analysis.AcuteDetector(self.windows())
+        except Exception:
+            self.store.close()
+            self.store = None
+            raise
         self.error = ""
-        self.apply_retention()
-        self.acute = analysis.AcuteDetector(self.windows())
 
     def save_settings(self):
         self.store.set_one("settings", self.settings)
@@ -110,6 +119,7 @@ class Agent:
         return self.trend_cache
 
     def apply_retention(self):
+        self.pruned = time.time()
         limit = time.time() - self.settings["keep_days"] * 86400
         self.store.delete([i for i, x in self.store.all("sit") if x["e"] < limit])
         self.store.delete([i for k in ("trial", "trialday") for i, x in self.store.all(k)
@@ -151,6 +161,7 @@ class Agent:
 
     def add_window(self, w):
         self.store.put("window", w)
+        self.trouble = ""
         self.trend_cache = self.day_cache = self.strain_cache = None
         run = self.acute.add(w)
         if run:
@@ -194,14 +205,15 @@ class Agent:
     async def sitting_loop(self):
         while True:
             await asyncio.sleep(60)
-            if not self.active():
-                if self.store:
-                    self.end_sitting()
-                continue
-            idle = await asyncio.to_thread(desktop_idle)
-            last = self.last_input(idle)
-            if last is not None and self.active():
-                self.seen_active(last)
+            with self.keep_going():
+                if not self.active():
+                    if self.store:
+                        self.end_sitting()
+                    continue
+                idle = await asyncio.to_thread(desktop_idle)
+                last = self.last_input(idle)
+                if last is not None and self.active():
+                    self.seen_active(last)
 
     # ---- break experiment --------------------------------------------------
     def current_trial(self):
@@ -313,7 +325,11 @@ class Agent:
         if rows:
             last = rows[-1]
             if last["answer"] is None:
-                return
+                if time.time() - last["t"] < UNANSWERED:
+                    return
+                for i, a in self.alerts():  # nobody saw it: that must not silence this one
+                    if a["answer"] is None and not a.get("manual"):
+                        self.store.put("alert", {**{k: v for k, v in a.items() if k != "kind"}, "answer": "missed"}, i)
             if last["answer"] in ("signs", "no_signs") and time.time() - last["t"] < SAME_ALERT:
                 return
         self.store.put("alert", {"t": time.time(), "start": run[0][0]["t"], "answer": None,
@@ -386,7 +402,7 @@ class Agent:
         out = {"version": __version__, "state": self.state(), "demo": self.demo, "error": self.error,
                "suggested_number": local_emergency_number(),
                "network_blocked": netlock.is_locked(), "online": netlock.computer_online(),
-               "model": self.model.state(), "model_name": MODEL_NAME, "explaining": bool(self.explaining)}
+               "trouble": self.trouble, "model": self.model.state(), "model_name": MODEL_NAME, "explaining": bool(self.explaining)}
         if self.keys.exists():
             try:
                 out["key"] = self.keys.info()
@@ -568,13 +584,16 @@ class Agent:
     def do_restore(self, q):
         self.need_store()
         records = backup.read(str(q["path"]), q.get("passphrase"))
-        self.store.replace_all(records)
+        good = [r for r in records if backup.usable(r)]
+        if not good:
+            raise Refused("Nothing in that backup can be used.")
+        self.store.replace_all(good)
         self.settings = {**DEFAULTS, **self.store.one("settings", {}), "consent": True,
                          "backup": os.path.getmtime(str(q["path"]))}
         self.save_settings()
         self.reset_live()
         self.acute = analysis.AcuteDetector(self.windows())
-        return {"records": len(records)}
+        return {"records": len(good), "skipped": len(records) - len(good)}
 
     def series(self):
         days = analysis.daily(self.windows())
@@ -640,6 +659,8 @@ class Agent:
                 raise Refused(f"'{k}' cannot be set to that.")
             if k == "emergency":
                 self.check_number(v)
+            if k == "contact" and len(v) > 200:
+                raise Refused("Keep the contact under 200 characters.")
             if k == "keep_days" and not 60 <= v <= 3650:
                 raise Refused("Keep between 60 days and 10 years.")
         self.settings.update(q["values"])
@@ -717,7 +738,7 @@ class Agent:
             self.store.close()
         self.store = None
         # Without the key the records are unreadable, so the key goes first.
-        for p in (self.keys.path, self.db_path, self.db_path + "-journal"):
+        for p in (self.keys.path, self.keys.path + ".new", self.db_path, self.db_path + "-journal"):
             if os.path.exists(p):
                 with open(p, "r+b") as f:
                     f.write(os.urandom(min(os.path.getsize(p), 1 << 20)))
@@ -749,6 +770,10 @@ class Agent:
             return {"ok": False, "error": str(e)}
         except (KeyError, ValueError, TypeError) as e:
             return {"ok": False, "error": f"Bad request: {type(e).__name__}"}
+        except (sqlite3.Error, OSError) as e:
+            return {"ok": False, "error": f"Your data could not be read or saved: {e}"}
+        except Exception as e:
+            return {"ok": False, "error": f"Something went wrong: {type(e).__name__}"}
 
     # ---- loops -----------------------------------------------------------
     def disconnect(self):
@@ -756,6 +781,20 @@ class Agent:
             self.writer.close()
             self.writer = None
         self.capture_state = "off"
+
+    @contextlib.contextmanager
+    def keep_going(self):
+        """One failure, such as a full disk, must not silently end recording. Say so and carry on."""
+        try:
+            yield
+            return
+        except (sqlite3.Error, OSError):
+            now = "Typing cannot be saved. The disk may be full."
+        except Exception as e:
+            now = f"Something went wrong while recording ({type(e).__name__}). See the agent's log."
+        if now != self.trouble:
+            print(now, file=sys.stderr, flush=True)
+        self.trouble = now
 
     async def client(self, reader, writer):
         sock = writer.get_extra_info("socket")
@@ -780,8 +819,9 @@ class Agent:
                         if m.get("type") == "kbd":
                             self.kbd_names[m["id"]] = m["name"]
                         elif self.active():
-                            self.stroke(m)
-                except (OSError, ValueError, KeyError):
+                            with self.keep_going():
+                                self.stroke(m)
+                except (OSError, ValueError, KeyError, AttributeError, TypeError):
                     pass
                 self.disconnect()
             await asyncio.sleep(1)
@@ -802,8 +842,12 @@ class Agent:
     async def tick(self):
         while True:
             await asyncio.sleep(5)
-            if self.store:
-                self.flush_windows()
+            with self.keep_going():
+                if self.store:
+                    self.flush_windows()
+                    if time.time() - self.pruned > 86400:
+                        self.apply_retention()
+                        self.trend_cache = self.day_cache = None
 
     async def serve(self, path):
         if os.path.exists(path):
@@ -824,9 +868,11 @@ class Agent:
             self.spawn(self.sitting_loop())
         print("NeurAiWave agent is ready. Network: blocked.", flush=True)
         await stop.wait()
+        self.model.stop()
         if self.store:
-            self.flush_windows(False)
-            self.end_sitting()
+            with self.keep_going():
+                self.flush_windows(False)
+                self.end_sitting()
             self.store.close()
         server.close()
         with contextlib.suppress(FileNotFoundError):  # Python 3.13 and newer already removed it

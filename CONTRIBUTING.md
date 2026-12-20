@@ -55,7 +55,7 @@ Changed a threshold, weight or health text? Explain why, name a source, and upda
 ## Pull requests
 
 - Keep each one to a single topic, and add a test that fails without your change.
-- Run `python3 tests/run.py`. Changed a script? It must run in plain `sh`, so check it with `shellcheck`.
+- Run `python3 tests/run.py` and `python3 tools/check_repo.py`. GitHub runs both again, on six distributions. Changed a script? It must run in plain `sh`, so check it with `shellcheck`.
 - Changed the install? Say on which distributions you tried it, including uninstall.
 - Write text for users in short, plain sentences.
 - Changed how a page looks? Remake the pictures with `tools/screenshots.py`.
@@ -69,4 +69,5 @@ Publishing your own version instead? Read [name, logo and credit](docs/NAME_AND_
 
 1. Set the version in `neuraiwave/__init__.py` and describe the changes in `CHANGELOG.md`.
 2. Run the tests, and install and uninstall on at least one Debian and one Fedora type system.
-3. Tag it `vX.Y.Z` and publish it on GitHub.
+3. Tag it and push the tag, for example `git tag v1.0.1` and `git push origin v1.0.1`. GitHub then tests it and
+   publishes the package with a checksum and a signed build proof.

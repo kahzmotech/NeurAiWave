@@ -168,7 +168,8 @@ class Server:
     def accept(self, _):
         conn, _addr = self.listener.accept()
         creds = conn.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12)
-        if struct.unpack("3i", creds)[1] != self.allowed_uid:
+        # One listener only: while the agent is connected, no other program can listen along
+        if struct.unpack("3i", creds)[1] != self.allowed_uid or self.clients:
             conn.close()
             return
         conn.setblocking(False)
