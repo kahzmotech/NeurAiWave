@@ -5,8 +5,7 @@
 - **Fixed:** the setting for how long data is kept now also deletes old notes, alerts, explanations and test results.
   Before, these stayed until you deleted them. The normal time is 2 years, and your baseline days are still always kept
 - The app asks before a shorter time deletes anything
-
-- New pages: [your privacy](docs/PRIVACY.md) in plain words, and [licence questions](docs/LICENSING.md)
+- New pages: [your privacy](https://github.com/kahzmotech/NeurAiWave/blob/main/docs/PRIVACY.md) in plain words, and [licence questions](https://github.com/kahzmotech/NeurAiWave/blob/main/docs/LICENSING.md)
 - New guides: checking a download, hearing about new versions, and showing a report to your doctor
 - The licence notice now also names the pet Nawi
 
