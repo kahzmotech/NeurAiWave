@@ -415,7 +415,7 @@ class Window(Adw.ApplicationWindow):
         k = Adw.PreferencesGroup(title="Storage")
         self.keep = Adw.SpinRow.new_with_range(60, 3650, 30)
         self.keep.set_title("Keep data for this many days")
-        self.keep.set_subtitle("Your baseline days are always kept")
+        self.keep.set_subtitle("Older records are deleted, also notes, alerts and test results. Your baseline days are always kept")
         self.keep.connect("notify::value", self.on_keep)
         self.keep_timer = 0
         k.add(self.keep)
@@ -444,8 +444,14 @@ class Window(Adw.ApplicationWindow):
             GLib.source_remove(self.keep_timer)
 
         def later():
-            self.keep_timer = 0
-            self.save(keep_days=int(self.keep.get_value()))
+            self.keep_timer, days = 0, int(self.keep.get_value())
+            r = self.ask("expiring", keep_days=days)
+            if r and r["records"]:
+                self.confirm("Delete older data?", f"{r['records']:,} records are older than {days} days, such as typing summaries, "
+                             "notes, alerts and test results. This cannot be undone. Save a backup first if you may need them.",
+                             "Delete", lambda: self.save(keep_days=days))
+            elif r:
+                self.save(keep_days=days)
             return False
         self.keep_timer = GLib.timeout_add(1200, later)
 

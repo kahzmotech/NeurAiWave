@@ -168,6 +168,28 @@ class Extras(Base):
 
 
 class OldData(Base):
+    def test_old_records_of_every_kind_are_deleted(self):
+        self.ask("consent", emergency="112")
+        from neuraiwave import backup
+        self.assertEqual(G.AGES.keys() | {"window", "settings"}, backup.SHAPES.keys())  # a new kind must get an age too
+        self.history()
+        days = 100
+        self.a.store.delete([i for k in G.AGES for i, _ in self.a.store.all(k)])
+        for age in (days + 1, days - 1):
+            for kind, field in G.AGES.items():
+                self.a.store.put(kind, {field: time.time() - age * 86400, "age": age})
+        windows = len(self.a.store.all("window"))
+        self.assertEqual(self.ask("expiring", keep_days=days)["records"], len(G.AGES))
+        self.assertEqual(len(self.a.store.all("note")), 2)  # asking deletes nothing
+        self.a.settings["keep_days"] = days
+        self.a.apply_retention()
+        for kind in G.AGES:
+            self.assertEqual([x["age"] for _, x in self.a.store.all(kind)], [days - 1], kind)
+        self.assertEqual(len(self.a.store.all("window")), windows)
+        self.assertEqual(self.a.settings["emergency"], "112")
+        for bad in (1, "60", None, True):
+            self.assertFalse(self.ask("expiring", keep_days=bad)["ok"])
+
     def test_settings_from_an_older_version(self):
         self.ask("consent")
         i, old = self.a.store.all("settings")[0]

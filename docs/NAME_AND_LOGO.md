@@ -28,6 +28,6 @@ Forking on GitHub to send a change back to this project is fine, and needs no ne
 
 You may always use the name to talk about the project. Please cite it as:
 
-> Hossain, Minhajul. *NeurAiWave* (version 1.0.1), 2026. https://github.com/kahzmotech/NeurAiWave
+> Hossain, Minhajul. *NeurAiWave* (version 1.0.2), 2026. https://github.com/kahzmotech/NeurAiWave
 
 For anything else, such as commercial use, ask the author first.

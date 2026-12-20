@@ -51,6 +51,9 @@ def local_emergency_number(localtime="/etc/localtime", table="/usr/share/zoneinf
 DEFAULTS = {"consent": False, "paused": False, "popups": True, "auto_explain": True,
             "emergency": "", "contact": "", "keep_days": 730, "since": 0, "backup": 0,
             "breaks": False, "seen": ""}
+# Every kind of record with an age, and the field that holds it. "window" and "settings" are handled apart.
+AGES = {"sit": "e", "trial": "t", "trialday": "trial", "alert": "t", "note": "t", "explanation": "t", "tap": "t",
+        "typing": "t", "checkin": "t"}
 EDITABLE = {"breaks": bool, "popups": bool, "auto_explain": bool, "emergency": str, "contact": str, "keep_days": int}
 
 
@@ -123,18 +126,20 @@ class Agent:
             self.trend_cache = analysis.trends(self.windows(), time.time())
         return self.trend_cache
 
+    def expired(self, days):
+        """Records older than this many days. Only settings and the days that taught the usual are kept for longer."""
+        limit = time.time() - days * 86400
+        out = [i for kind, field in AGES.items() for i, x in self.store.all(kind) if x[field] < limit]
+        rows = [(i, w) for i, w in self.store.all("window") if w["t"] < limit]
+        if rows:
+            keep = {k: set(sorted(d)[:analysis.REF_DAYS]) for k, d in analysis.daily(self.windows()).items()}
+            out += [i for i, w in rows if analysis.day_of(w["t"]) not in keep.get(w["k"], ())]
+        return out
+
     def apply_retention(self):
         self.pruned = time.time()
-        limit = time.time() - self.settings["keep_days"] * 86400
-        self.store.delete([i for i, x in self.store.all("sit") if x["e"] < limit])
-        self.store.delete([i for k in ("trial", "trialday") for i, x in self.store.all(k)
-                           if x["t" if k == "trial" else "trial"] < limit])
-        rows = [(i, w) for i, w in self.store.all("window") if w["t"] < limit]
-        if not rows:
-            return
-        keep = {k: set(sorted(d)[:analysis.REF_DAYS]) for k, d in analysis.daily(self.windows()).items()}
-        self.store.delete(i for i, w in rows
-                          if analysis.day_of(w["t"]) not in keep.get(w["k"], ()))
+        self.store.delete(self.expired(self.settings["keep_days"]))
+        self.strain_cache = None
 
     def state(self):
         if self.error:
@@ -731,6 +736,13 @@ class Agent:
         self.apply_retention()
         self.trend_cache = self.day_cache = None
         return {}
+
+    def do_expiring(self, q):
+        """How many records a shorter time would delete, so the window can ask first."""
+        self.need_store()
+        if type(q["keep_days"]) is not int or not 60 <= q["keep_days"] <= 3650:
+            raise Refused("Keep between 60 days and 10 years.")
+        return {"records": len(self.expired(q["keep_days"]))}
 
     def do_note(self, q):
         self.need_store()

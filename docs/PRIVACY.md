@@ -50,8 +50,8 @@ After that, the AI also runs without internet.
 - **Agree first.** No keyboard is opened before you agree
 - **Pause** at any time. The keyboard is then closed
 - **Set a passphrase** under Privacy. If you forget it, nobody can open your data, not even the makers
-- **Choose how long** typing summaries, sitting times and break experiments are kept: 60 days to 10 years. The days that taught it your usual stay. Notes,
-  alerts and test results stay until you delete them: notes one by one, the others with *Delete everything*
+- **Choose how long** records are kept: 60 days to 10 years, normally 2 years. Older ones are deleted by themselves, also notes, alerts
+  and test results. Only your settings and the days that taught it your usual stay. Up to version 1.0.1, notes, alerts and test results were not deleted by age
 - **Take it with you** as an encrypted backup
 - **Delete everything** under Privacy. This cannot be undone. Backups, reports and study files you saved elsewhere stay, so delete those yourself
 

@@ -91,6 +91,7 @@ ask("status")["level"]
 | `passphrase` | `old`, `new` |
 | `pause` | `on` |
 | `settings` | `values`: any of `breaks`, `popups`, `auto_explain`, `emergency`, `contact`, `keep_days` |
+| `expiring` | `keep_days`: how many records that would delete |
 | `note`, `delete_note` | `text`; `id` |
 | `tag` | `text` |
 | `tap`, `typing` | Results of the two tests |
@@ -132,6 +133,8 @@ AES-256-GCM over JSON. The record's id is authenticated too, so records cannot b
 | `alert`, `note`, `explanation`, `settings` | As named |
 | `tap`, `typing`, `checkin` | Test results |
 | `trial`, `trialday` | Break experiment |
+
+A new kind also needs a check in `SHAPES` (`backup.py`) and an age in `AGES` (`agent.py`), so that backups and the time limit cover it.
 
 **`pet.json`** is not encrypted, because it is needed while the records are locked. It holds only
 whether the pet is shown, its size and its place.
