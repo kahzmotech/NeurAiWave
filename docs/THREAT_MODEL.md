@@ -1,5 +1,7 @@
 # Security and privacy model
 
+The technical version. For a short one in plain words, see [your privacy](PRIVACY.md).
+
 ## Protected
 
 | Threat | Protection |

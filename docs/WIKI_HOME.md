@@ -31,7 +31,9 @@ Not sure whether your Linux is supported? See [the list](INSTALL.md#does-it-work
 | Know what the little pet is doing | [Nawi](USER_GUIDE.md#nawi-the-desktop-pet) |
 | Get a quick answer | [Questions](USER_GUIDE.md#everyday-questions) |
 | Fix a problem | [Troubleshooting](TROUBLESHOOTING.md) |
-| Know what it can and cannot protect | [Privacy and security](THREAT_MODEL.md) |
+| Know what happens to my data | [Your privacy](PRIVACY.md) |
+| Know what it can and cannot protect, in detail | [Privacy and security](THREAT_MODEL.md) |
+| Know whether I may use it at work, or change it | [Licence questions](LICENSING.md) |
 | See the science behind it | [Evidence](EVIDENCE.md) |
 | Use it in a study | [Research](RESEARCH.md) |
 | Understand or change the code | [Architecture](ARCHITECTURE.md) and [Contributing](../CONTRIBUTING.md) |
@@ -46,5 +48,5 @@ Not sure whether your Linux is supported? See [the list](INSTALL.md#does-it-work
 ## Licence
 
 NeurAiWave is made by Minhajul Hossain. It is free for noncommercial use under the
-[PolyForm Noncommercial License 1.0.0](../LICENSE). Changed versions need their own name and logo, and must keep the credit.
-See [name, logo and credit](NAME_AND_LOGO.md).
+[PolyForm Noncommercial License 1.0.0](../LICENSE). Changed versions need their own name, logo and pet, and must keep the credit.
+See [licence questions](LICENSING.md).

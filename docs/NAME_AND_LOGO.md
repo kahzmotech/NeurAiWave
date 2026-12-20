@@ -20,6 +20,8 @@ You may keep the name and logo. Keep the licence and every line that begins with
 
    > Based on NeurAiWave by Minhajul Hossain
 
+More answers are in [licence questions](LICENSING.md).
+
 Forking on GitHub to send a change back to this project is fine, and needs no new name.
 
 ## In articles and research

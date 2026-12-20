@@ -94,7 +94,7 @@ mode, delete everything, "someone else is typing", passphrase lock, context note
 1. **This version:** Linux, everything above.
 2. **Validation:** replay public research datasets (neuroQWERTY on PhysioNet) and
    measure false alarms with consenting volunteers.
-3. **Packages:** `.deb` and Flatpak-compatible split, signed releases, outside security audit.
+3. **Packages:** `.deb` and Flatpak-compatible split, outside security audit.
 4. **Windows and macOS** capture services. The analysis code carries over.
 
 Marketing it as detecting disease would make it a regulated medical device in

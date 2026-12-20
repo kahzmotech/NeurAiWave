@@ -119,6 +119,18 @@ People near you can see Nawi, so it never shows your results.
 **Can it see my passwords?** No. The keyboard service turns each key into a kind (letter, number,
 space...), a hand and timings, and forgets the key. Letters are never sent on or stored.
 
+**Who else can see my data?** Nobody, unless you give it to them. [Your privacy](PRIVACY.md) explains it in plain words.
+
+**How reliable is it?** We do not know yet. Studies support the idea, but this app was tested only on simulated typing.
+Read [what the research supports](EVIDENCE.md), and never use a "steady" result as a reason not to see a doctor.
+
+**Does it work with other languages and keyboard layouts?** Yes. It compares you with yourself, and looks at where a key is, not what
+it writes. On layouts other than QWERTY a few letters may count as punctuation, or the other way round. The quick typing test uses English sentences.
+
+**Does it work without internet?** Always. It has no other way. So it also [cannot tell you about updates](INSTALL.md#hear-about-new-versions).
+
+**May I install it for my parents?** Only if they want it and agree themselves on the welcome page. Never use it to watch somebody.
+
 **How do I stop it for a while?** Press pause at the top left. The app then closes the keyboard.
 
 **Someone else uses my computer.** Give them their own user account, or press pause first. If their typing
@@ -131,6 +143,13 @@ you know, start a new baseline.
 computer, finish the welcome page, and restore it there with the same passphrase.
 
 **Does it slow the computer down?** Hardly. The AI uses about 3.5 GB of memory, but only while it writes an explanation.
+
+## Show it to your doctor
+
+1. Open **Health** and save the report.
+2. Open the file, read it, and print it or take it with you. It is not encrypted, so look after it.
+3. Say when you noticed something yourself, and mention new medicines, injuries, sleep and a new keyboard.
+4. Tell them that this is an unvalidated app. It can start a conversation, not answer it.
 
 ## Keyboard and commands
 

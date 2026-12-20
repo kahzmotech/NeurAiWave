@@ -22,7 +22,8 @@ GROUPS = {
         "Nawi the pet": ("docs/USER_GUIDE.md", "Nawi, the desktop pet"),
         "Questions": ("docs/USER_GUIDE.md", "Everyday questions"),
         "Troubleshooting": ("docs/TROUBLESHOOTING.md", None),
-        "Privacy and security": ("docs/THREAT_MODEL.md", None),
+        "Your privacy": ("docs/PRIVACY.md", None),
+        "Licence questions": ("docs/LICENSING.md", None),
         "Changelog": ("CHANGELOG.md", None),
     },
     "Science": {
@@ -31,6 +32,7 @@ GROUPS = {
     },
     "Developers": {
         "Architecture": ("docs/ARCHITECTURE.md", None),
+        "Privacy and security": ("docs/THREAT_MODEL.md", None),
         "Design decisions": ("docs/PLAN.md", None),
         "Contributing": ("CONTRIBUTING.md", None),
         "Report a security problem": ("SECURITY.md", None),

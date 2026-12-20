@@ -41,7 +41,8 @@ RISC-V use the same code but have not been tested.
 
 ## Install
 
-1. Get the files. Either press **Code → Download ZIP** on the GitHub page and unpack it, or use `git clone`.
+1. Download `NeurAiWave-….tar.gz` from the [newest version](https://github.com/kahzmotech/NeurAiWave/releases/latest) and unpack it.
+   `git clone https://github.com/kahzmotech/NeurAiWave.git` works too, and gives you the latest work.
 2. Open a terminal **in that folder**.
 3. Run:
 
@@ -60,6 +61,22 @@ opens the app with an invented person, without installing anything.
 | `--yes` | Does not ask before installing packages |
 | `--no-deps` | Never installs packages, only checks |
 | `--dry-run` | Changes nothing |
+
+### Check the download
+
+This is optional. It shows that the file is complete and really comes from this project.
+Download `SHA256SUMS` into the same folder, and run there:
+
+```bash
+sha256sum -c SHA256SUMS
+```
+
+It must say `OK`. With a recent [GitHub command line tool](https://cli.github.com) you can also check GitHub's signature, which
+proves that GitHub built the file from this code:
+
+```bash
+gh attestation verify NeurAiWave-*.tar.gz --repo kahzmotech/NeurAiWave
+```
 
 ## Add the AI (optional)
 
@@ -83,6 +100,14 @@ in `/usr/local/bin` or `~/.local/bin`. It must be recent enough to listen on a u
 
 Get the new files and run `./install.sh` again. Your data stays. If the new version does
 not start, the installer puts the old one back.
+
+What changed is in the [changelog](../CHANGELOG.md). `neuraiwave version` shows what you have.
+
+### Hear about new versions
+
+The app has no internet, so it **cannot tell you** about updates. On the [GitHub page](https://github.com/kahzmotech/NeurAiWave), press
+**Watch → Custom → Releases**, and GitHub sends you a message. Without an account, look there now and then. Only the newest
+version gets security fixes.
 
 ## Remove
 
