@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>NeurAiWave: a keyboard key with a brain wave shaped like an N</title>
+  <rect x="24" y="36" width="464" height="460" rx="112" fill="#0a5c63"/>
+  <rect x="24" y="16" width="464" height="440" rx="112" fill="#0f8b8d"/>
+  <path d="M134 330C142 226 156 148 200 148C262 148 250 326 312 326C354 326 368 250 377 156" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round"/>
+  <circle cx="378" cy="146" r="36" fill="#ffd166"/>
+</svg>

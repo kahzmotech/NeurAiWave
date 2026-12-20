@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: If you use NeurAiWave in research, please cite it as below.
+title: NeurAiWave
+type: software
+version: 1.0.0
+date-released: 2026-12-20
+authors:
+  - family-names: Hossain
+    given-names: Minhajul
+license: PolyForm-Noncommercial-1.0.0
+repository-code: https://github.com/kahzmotech/NeurAiWave

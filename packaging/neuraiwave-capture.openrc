@@ -1,0 +1,23 @@
+#!/sbin/openrc-run
+# Keyboard timing service for systems without systemd. It starts as root only to
+# create its folder, then keeps nothing but the right to read keyboards.
+
+description="NeurAiWave keyboard timing service (no network, stores nothing)"
+supervisor=supervise-daemon
+command=/usr/bin/python3
+command_args="-I @PREFIX@/lib/neuraiwave/run.py capture"
+respawn_delay=3
+respawn_max=10
+respawn_period=60
+output_log=/var/log/neuraiwave-capture.log
+error_log=/var/log/neuraiwave-capture.log
+
+start_pre() {
+	. /etc/neuraiwave/capture.conf || return 1
+	export NEURAIWAVE_UID
+}
+
+depend() {
+	need dev
+	after elogind
+}

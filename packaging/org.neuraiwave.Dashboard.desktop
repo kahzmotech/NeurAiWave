@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=NeurAiWave
+Comment=Private, offline typing-change monitor
+Exec=neuraiwave dashboard
+Icon=org.neuraiwave.Dashboard
+Categories=Utility;GTK;
+Keywords=health;typing;keyboard;
+Actions=check;
+
+[Desktop Action check]
+Name=Check me now
+Exec=neuraiwave check

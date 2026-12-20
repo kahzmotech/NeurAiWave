@@ -1,0 +1,53 @@
+[Unit]
+Description=NeurAiWave keyboard timing service (no network, stores nothing)
+Documentation=file://@PREFIX@/share/doc/neuraiwave/THREAT_MODEL.md
+
+[Service]
+Type=exec
+EnvironmentFile=/etc/neuraiwave/capture.conf
+ExecStart=/usr/bin/python3 -I @PREFIX@/lib/neuraiwave/run.py capture
+Restart=on-failure
+RestartSec=3
+
+# A throwaway user that may read keyboards and nothing else
+DynamicUser=yes
+SupplementaryGroups=input
+RuntimeDirectory=neuraiwave
+RuntimeDirectoryMode=0755
+DevicePolicy=closed
+DeviceAllow=char-input r
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+
+# No network
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+
+# Nothing to write to, nothing to look at
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+LimitCORE=0
+MemoryMax=128M
+TasksMax=8
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

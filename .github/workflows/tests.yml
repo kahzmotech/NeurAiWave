@@ -1,0 +1,45 @@
+name: tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  distributions:
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:13
+            setup: apt-get update && apt-get install -y python3 python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 python3-cryptography libnotify-bin tzdata
+          - image: ubuntu:24.04
+            setup: apt-get update && apt-get install -y python3 python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 python3-cryptography libnotify-bin tzdata
+          - image: fedora:latest
+            setup: dnf install -y python3 python3-gobject gtk4 libadwaita python3-cryptography libnotify
+          - image: archlinux:latest
+            setup: pacman -Syu --noconfirm python python-gobject gtk4 libadwaita python-cryptography libnotify
+          - image: opensuse/tumbleweed
+            setup: zypper --non-interactive install python3 python3-gobject python3-gobject-Gdk typelib-1_0-Gtk-4_0 typelib-1_0-Adw-1 python3-cryptography libnotify-tools tar gzip timezone
+          - image: alpine:latest
+            setup: apk add python3 py3-gobject3 py3-cryptography gtk4.0 libadwaita adwaita-icon-theme libnotify tzdata
+    steps:
+      - name: Packages
+        run: ${{ matrix.setup }}
+        shell: sh
+      - uses: actions/checkout@v4
+      - name: Requirements
+        run: python3 -I run.py doctor --needs
+        shell: sh
+      - name: Tests
+        run: python3 tests/run.py
+        shell: sh
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -s sh install.sh uninstall.sh get-model.sh

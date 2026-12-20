@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=NeurAiWave background agent
+Comment=Measures typing timing. Used on systems without systemd
+Exec=neuraiwave start
+Icon=org.neuraiwave.Dashboard
+NoDisplay=true

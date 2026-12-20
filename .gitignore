@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+# Never commit health data
+key.json
+records.db*
+neuraiwave-study-*.zip
+neuraiwave-*.html
+neuraiwave-*.backup*
+*.gguf
+*.gguf.part

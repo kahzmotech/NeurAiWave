@@ -1,0 +1,23 @@
+[Unit]
+Description=NeurAiWave analysis agent (no network)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=exec
+# python3 is named here so that SELinux gives the service its usual domain
+ExecStart=/usr/bin/python3 -I @PREFIX@/lib/neuraiwave/run.py agent
+Restart=on-failure
+RestartSec=3
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+LimitCORE=0
+UMask=0077
+# Filesystem sandboxing is left out on purpose: in user services it silently
+# does nothing on distributions that restrict user namespaces, such as Ubuntu.
+
+[Install]
+WantedBy=graphical-session.target
