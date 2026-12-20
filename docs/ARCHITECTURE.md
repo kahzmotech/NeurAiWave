@@ -21,6 +21,7 @@ flowchart TD
 | capture | systemd system service, or OpenRC | `neuraiwave capture` |
 | agent | systemd user service, or desktop autostart | `neuraiwave agent` |
 | dashboard, emergency check | You, or the agent | `neuraiwave`, `neuraiwave check` |
+| desktop pet | The agent | `neuraiwave pet-window` |
 
 Every one calls `netlock.engage()` before anything else and **refuses to run** if the lock does not hold.
 
@@ -43,6 +44,7 @@ Every one calls `netlock.engage()` before anything else and **refuses to run** i
 | `client.py`, `service.py`, `doctor.py`, `paths.py` | Talk to the agent, start it, find problems, folders |
 | `report.py` | Report for the doctor |
 | `sim.py` | Invented typists for the demo and the tests |
+| `pet.py`, `ui/petart.py`, `ui/petwindow.py` | Desktop pet: what to show, the drawings, the window |
 | `ui/` | GTK 4 windows. `ui/compat.py` covers older libadwaita |
 
 ## Capture protocol
@@ -98,6 +100,8 @@ ask("status")["level"]
 | `answer` | `id`, `answer`, `signs` |
 | `backup`, `restore` | `path`, `passphrase` |
 | `report`, `research` | none; `agree` |
+| `pet`, `seen` | none. `pet` is asked up to twice a second and holds no results |
+| `pet_set` | `values`: any of `on`, `size` (2 to 4), `x`, `y` |
 | `delete_all` | `sure` |
 
 `trial` never reveals which kind of day it is, or any result, while an experiment runs.
@@ -128,6 +132,17 @@ AES-256-GCM over JSON. The record's id is authenticated too, so records cannot b
 | `alert`, `note`, `explanation`, `settings` | As named |
 | `tap`, `typing`, `checkin` | Test results |
 | `trial`, `trialday` | Break experiment |
+
+**`pet.json`** is not encrypted, because it is needed while the records are locked. It holds only
+whether the pet is shown, its size and its place.
+
+## The desktop pet
+
+Wayland lets no ordinary window stay on top, so the pet runs through X11 (Xwayland) where it can, over a local socket.
+Without X11 it is a plain small window. It refuses keyboard focus, and an X11 input shape lets clicks through its empty parts.
+
+To add a scene, write `_name(c, f)` and a line in `SCENES` in `petart.py`, then choose it in `pet.scene()`. Keep red flashes
+below three a second, never show a result, and never suggest that the app calls for help. `tools/pet_gif.py` remakes the picture.
 
 ## Analysis in short
 

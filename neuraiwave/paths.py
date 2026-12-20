@@ -1,5 +1,6 @@
 """Where things live."""
 import os
+import sys
 
 DEMO = bool(os.environ.get("NEURAIWAVE_DEMO"))
 
@@ -27,3 +28,8 @@ def model_dir():
 
 def agent_socket():
     return os.path.join(run_dir(), "agent.sock")
+
+
+def launcher():
+    """Start of a command that runs another part of NeurAiWave."""
+    return [sys.executable, "-I", os.path.join(os.path.dirname(__file__), "..", "run.py")]

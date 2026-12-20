@@ -24,6 +24,13 @@ neuraiwave doctor
 
 ## While using it
 
+**The pet is missing.**
+Run `neuraiwave pet`. It appears only after the setup is finished, and stops trying after three crashes.
+
+**The pet goes behind other windows, or starts in the middle of the screen.**
+Your desktop runs without Xwayland, so programs may not place themselves. Install Xwayland (often the package
+`xwayland` or `xorg-xwayland`) and log in again, or turn the pet off under Settings.
+
 **The app says the background agent is not running.**
 Press **Start it now**, or run `neuraiwave start`. If it happens after every login, see
 [Window managers](INSTALL.md#window-managers-sway-i3-hyprland-and-others).

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 (20 December 2026)
+
+**New: Nawi, a small pixel pet on your desktop**
+- It shows what NeurAiWave is doing: types when you type, then watches, has tea, and falls asleep
+- It brings a letter when there is something to read, stretches with you at break time, and covers its eyes while paused
+- After a sudden change it picks up an old telephone and shows your emergency number. **You** must make the call
+- It never shows results, never takes the keyboard from you, and lets clicks through the empty space around it
+- Drag it anywhere, right-click for a menu, and choose its size or turn it off under Settings
+
 ## 1.0.0 (20 December 2026)
 
 First public version, under the PolyForm Noncommercial License 1.0.0.

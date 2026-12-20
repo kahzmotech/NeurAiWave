@@ -16,8 +16,9 @@ import sys
 import time
 from collections import deque
 
-from . import __version__, analysis, backup, checkin, quicktest, research, strain, trial, keys, netlock, paths, report, sim
+from . import __version__, analysis, backup, checkin, quicktest, research, strain, trial, keys, netlock, paths, pet, report, sim
 from .features import FEATURES, Windower, measure
+from .paths import launcher
 from .llm import MODEL_NAME, LocalModel, ModelError, template
 
 from .patterns import LEVEL_TEXT
@@ -49,7 +50,7 @@ def local_emergency_number(localtime="/etc/localtime", table="/usr/share/zoneinf
 
 DEFAULTS = {"consent": False, "paused": False, "popups": True, "auto_explain": True,
             "emergency": "", "contact": "", "keep_days": 730, "since": 0, "backup": 0,
-            "breaks": False}
+            "breaks": False, "seen": ""}
 EDITABLE = {"breaks": bool, "popups": bool, "auto_explain": bool, "emergency": str, "contact": str, "keep_days": int}
 
 
@@ -72,6 +73,10 @@ class Agent:
         self.kbd_names = {}
         self.writer = None
         self.explaining = None
+        self.pet_path = os.path.join(data, "pet.json")
+        self.pet = pet.load(self.pet_path)
+        self.pet_proc, self.pet_falls, self.serving = None, 0, False
+        self.last_key = time.monotonic()
         self.tasks = set()
         self.reset_live()
         if self.keys.exists():
@@ -149,6 +154,7 @@ class Agent:
     def stroke(self, s):
         now_ms = time.monotonic() * 1000
         self.live.append(now_ms)
+        self.last_key = now_ms / 1000
         done = self.windowers.setdefault(s["k"], Windower()).add(s)
         if done:
             self.finish_window(done)
@@ -402,7 +408,7 @@ class Agent:
         out = {"version": __version__, "state": self.state(), "demo": self.demo, "error": self.error,
                "suggested_number": local_emergency_number(),
                "network_blocked": netlock.is_locked(), "online": netlock.computer_online(),
-               "trouble": self.trouble, "model": self.model.state(), "model_name": MODEL_NAME, "explaining": bool(self.explaining)}
+               "trouble": self.trouble, "pet": self.pet, "model": self.model.state(), "model_name": MODEL_NAME, "explaining": bool(self.explaining)}
         if self.keys.exists():
             try:
                 out["key"] = self.keys.info()
@@ -430,6 +436,63 @@ class Agent:
                    keyboard=self.kbd_names.get(t["keyboard"]),
                    notes=[{"id": i, **n} for i, n in self.store.all("note")][-20:])
         return out
+
+    # ---- desktop pet -------------------------------------------------------
+    def do_pet(self, _):
+        """Asked about twice a second, so it stays cheap. No results in it, only that there is one."""
+        now = time.monotonic()
+        out = {**self.pet, "demo": self.demo, "state": self.state(), "trouble": self.trouble, "idle": round(now - self.last_key, 1),
+               "rate": sum(t > (now - 5) * 1000 for t in self.live), "explaining": bool(self.explaining),
+               "alert": False, "missed": False, "break": False, "unread": False, "today": 0, "number": ""}
+        if self.store:
+            rows = [a for _, a in self.alerts() if a["answer"] is None and not a.get("manual")]
+            level = self.trend()["level"]
+            today = analysis.day_of(time.time())
+            out.update(alert=any(time.time() - a["t"] < UNANSWERED for a in rows), missed=bool(rows),
+                       unread=level in ("watch", "doctor") and self.settings["seen"] != level,
+                       number=self.settings["emergency"],
+                       today=self.counts()[0].get(today, 0) + sum(len(w.strokes) for w in self.windowers.values()))
+            out["break"] = bool(self.last_reminder) and 0 <= time.time() - self.last_reminder < pet.BREAK_SHOWN
+        return out
+
+    def do_pet_set(self, q):
+        values = q["values"]
+        if not isinstance(values, dict) or not all(pet.valid(k, v) for k, v in values.items()):
+            raise Refused("The pet cannot do that.")
+        self.pet.update(values)
+        if self.keys.exists():  # nothing is written before consent
+            pet.save(self.pet_path, self.pet)
+        self.pet_falls = 0
+        self.pet_step()
+        return {}
+
+    def do_seen(self, _):
+        """The dashboard showed the result, so the pet can put the letter away."""
+        self.need_store()
+        level = self.trend()["level"]
+        if self.settings["seen"] != level:
+            self.settings["seen"] = level
+            self.save_settings()
+        return {}
+
+    def pet_step(self):
+        """Keep the pet running while it is wanted. It leaves by itself when it is not."""
+        if not self.serving or self.demo or not self.pet["on"] or not self.keys.exists():
+            return
+        if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+            return
+        if self.pet_proc:
+            code = self.pet_proc.poll()
+            if code is None:
+                return
+            self.pet_falls = self.pet_falls + 1 if code else 0
+            self.pet_proc = None
+        if self.pet_falls < 3:
+            try:
+                self.pet_proc = subprocess.Popen([*launcher(), "pet-window"], stdin=subprocess.DEVNULL,
+                                                 start_new_session=True)
+            except OSError:
+                self.pet_falls = 3
 
     def counts(self):
         """Keystrokes per day, and per (day, hour). Kept until a new window arrives."""
@@ -738,7 +801,7 @@ class Agent:
             self.store.close()
         self.store = None
         # Without the key the records are unreadable, so the key goes first.
-        for p in (self.keys.path, self.keys.path + ".new", self.db_path, self.db_path + "-journal"):
+        for p in (self.keys.path, self.keys.path + ".new", self.pet_path, self.db_path, self.db_path + "-journal"):
             if os.path.exists(p):
                 with open(p, "r+b") as f:
                     f.write(os.urandom(min(os.path.getsize(p), 1 << 20)))
@@ -843,6 +906,7 @@ class Agent:
         while True:
             await asyncio.sleep(5)
             with self.keep_going():
+                self.pet_step()
                 if self.store:
                     self.flush_windows()
                     if time.time() - self.pruned > 86400:
@@ -866,8 +930,11 @@ class Agent:
         self.spawn(self.tick())
         if not self.demo:
             self.spawn(self.sitting_loop())
+        self.serving = True
         print("NeurAiWave agent is ready. Network: blocked.", flush=True)
         await stop.wait()
+        if self.pet_proc and self.pet_proc.poll() is None:
+            self.pet_proc.terminate()
         self.model.stop()
         if self.store:
             with self.keep_going():
@@ -889,10 +956,6 @@ def desktop_idle():
         return int(p.stdout.split()[1]) / 1000
     except (OSError, subprocess.SubprocessError, ValueError, IndexError):
         return None
-
-
-def launcher():
-    return [sys.executable, "-I", os.path.join(os.path.dirname(__file__), "..", "run.py")]
 
 
 def load_demo(agent):

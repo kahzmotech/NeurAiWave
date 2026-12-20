@@ -10,6 +10,7 @@ USAGE = """Usage: neuraiwave [command]
   dashboard   open the dashboard (default)
   check       open the stroke-sign check now
   demo        try everything with an invented person, no setup needed
+  pet         show the desktop pet
   status      print a short status
   doctor      find problems and say how to fix them
   start       start the background agent if it is not running
@@ -24,17 +25,20 @@ def demo():
         signal.signal(s, lambda *_: sys.exit(1))
     with tempfile.TemporaryDirectory(prefix="neuraiwave-demo-") as d:
         env = dict(os.environ, NEURAIWAVE_DEMO="1", NEURAIWAVE_RUN=d + "/run", NEURAIWAVE_DATA=d + "/data")
-        agent, window = subprocess.Popen([*launcher(), "agent"], env=env), None
+        agent, window, pet = subprocess.Popen([*launcher(), "agent"], env=env), None, None
         try:
             for _ in range(100):
                 if os.path.exists(d + "/run/agent.sock") or agent.poll() is not None:
                     break
                 time.sleep(.1)
+            pet = subprocess.Popen([*launcher(), "pet-window"], env=env)
             window = subprocess.Popen([*launcher(), "dashboard"], env=env)
             window.wait()
         finally:
-            if window:
-                window.terminate()
+            for p in (window, pet):
+                if p:
+                    p.terminate()
+                    p.wait(10)
             agent.terminate()
             agent.wait(10)
 
@@ -52,6 +56,16 @@ def status():
     if "today" in s:
         print(f"Keystrokes today: {s['today']:,}")
         print(f"Result: {s['level']}")
+
+
+def pet():
+    from .client import AgentError, ask
+    try:
+        ask("pet_set", values={"on": True})
+        new = ask("pet")["state"] == "new"
+    except AgentError as e:
+        sys.exit(str(e))
+    print("Open NeurAiWave and finish the setup first." if new else "Nawi appears in a few seconds.")
 
 
 def start():
@@ -76,8 +90,10 @@ def main():
         from .ui.emergency import main as go
     elif cmd == "demo":
         go = demo
-    elif cmd in ("status", "start"):
-        go = {"status": status, "start": start}[cmd]
+    elif cmd == "pet-window":
+        from .ui.petwindow import main as go
+    elif cmd in ("status", "start", "pet"):
+        go = {"status": status, "start": start, "pet": pet}[cmd]
     elif cmd in ("version", "--version"):
         go = version
     elif cmd == "doctor":

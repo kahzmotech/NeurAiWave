@@ -9,7 +9,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from .. import __version__, netlock, paths, service  # noqa: E402
+from .. import __version__, netlock, paths, pet, service  # noqa: E402
 from ..agent import TAGS, launcher  # noqa: E402
 from ..analysis import MIN_RECENT, REF_DAYS  # noqa: E402
 from ..client import AgentError, NotRunning, ask  # noqa: E402
@@ -123,6 +123,12 @@ class Window(Adw.ApplicationWindow):
             self.toast(done)
         self.refresh()
         return r
+
+    def ask_quietly(self, do):
+        try:
+            ask(do, timeout=5)
+        except AgentError:
+            pass
 
     def page(self, name, title, icon, *children):
         box = vbox(*children, spacing=16, margin_top=20, margin_bottom=28, margin_start=16, margin_end=16)
@@ -416,7 +422,16 @@ class Window(Adw.ApplicationWindow):
         about = Adw.PreferencesGroup(title="About")
         about.add(row(f"NeurAiWave {__version__}", "Created by Minhajul Hossain. Copyright © 2026. "
                       "Free for noncommercial use under the PolyForm Noncommercial License 1.0.0."))
-        self.page("settings", "Settings", "emblem-system-symbolic", g, a, k, about)
+        n = Adw.PreferencesGroup(title="Desktop pet")
+        self.pet_on = Adw.SwitchRow(title="Show Nawi on the screen", subtitle="A small pet that shows what NeurAiWave is doing. "
+                                    "Drag to move it, right-click for more. It never shows your results")
+        self.pet_on.connect("notify::active", lambda r, _: self.filling or self.ask("pet_set", values={"on": r.get_active()}))
+        self.pet_size = Adw.ComboRow(title="Size", model=Gtk.StringList.new(list(pet.SIZES)))
+        self.pet_size.connect("notify::selected", lambda r, _: self.filling or self.ask(
+            "pet_set", values={"size": list(pet.SIZES.values())[r.get_selected()]}))
+        n.add(self.pet_on)
+        n.add(self.pet_size)
+        self.page("settings", "Settings", "emblem-system-symbolic", g, n, a, k, about)
 
     # ---- actions ----------------------------------------------------------
     def save(self, **values):
@@ -661,6 +676,10 @@ class Window(Adw.ApplicationWindow):
             if not e.get_delegate().has_focus() and e.get_text() != v:
                 e.set_text(v)
         self.popups.set_active(cfg["popups"])
+        self.pet_on.set_active(s["pet"]["on"])
+        self.pet_size.set_selected(list(pet.SIZES.values()).index(s["pet"]["size"]))
+        if t["level"] != cfg["seen"] and self.is_active():
+            self.ask_quietly("seen")
         self.auto.set_active(cfg["auto_explain"])
         if not self.keep_timer:
             self.keep.set_value(cfg["keep_days"])

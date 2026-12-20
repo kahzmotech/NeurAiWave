@@ -31,6 +31,14 @@ them in plain words, and suggests when to see a doctor.
 - **Quick tests** for typing and finger tapping, if you do not want to wait two weeks
 - **Explanations by a local medical AI** (optional), and a report for your doctor
 
+## Meet Nawi
+
+![Nawi the pixel pet typing, watching, having tea, sleeping, bringing a letter, and using an old telephone](docs/images/nawi.gif)
+
+Nawi is a small pixel pet that sits on your desktop and shows what NeurAiWave is doing, so you do not need to keep
+a window open. It types when you type and sleeps when you are away. If your typing changes suddenly, it shows your
+emergency number. It cannot call for you, and it never shows your results. [More about Nawi](docs/USER_GUIDE.md#nawi-the-desktop-pet)
+
 ## Try it in one minute
 
 Download or clone this repository, open a terminal in its folder, and run:

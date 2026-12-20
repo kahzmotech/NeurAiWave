@@ -29,6 +29,8 @@
   guess at leisure. Use several random words.
 - **Exported reports and study files** are ordinary readable files. Study files are
   de-identified, but work hours and answers could still point to someone.
+- **The desktop pet is visible to people near you** and in shared screens. It shows whether you are typing and how
+  many keys today, and asks if you are OK after a sudden change. It never shows results. You can turn it off.
 - **Sitting times** are stored. Once a minute the app asks GNOME how long ago any
   input happened. It never learns what was pressed, clicked or opened.
 - **Other programs as messengers.** The lock covers NeurAiWave's own processes.
